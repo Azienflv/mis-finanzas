@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="Controla tus ingresos, gastos, cuentas, tarjetas y metas de ahorro." />
+  <title>Mis Finanzas</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-view="resumen">
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="28" height="28" />
+      <span>Mis Finanzas</span>
+    </div>
+    <div class="month-nav" aria-label="Mes seleccionado">
+      <button class="icon-btn" id="prevMonth" aria-label="Mes anterior">‹</button>
+      <button class="month-label" id="monthLabel" title="Volver al mes actual"></button>
+      <button class="icon-btn" id="nextMonth" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn bell" id="bellBtn" aria-label="Alertas" title="Alertas">🔔<span class="badge" id="bellCount" hidden></span></button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Ajustes" title="Ajustes">⚙️</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="resumen" class="active"><span>📊</span>Resumen</button>
+    <button role="tab" data-view="movimientos"><span>📋</span><b class="lbl-long">Movimientos</b><b class="lbl-short">Movs.</b></button>
+    <button role="tab" data-view="pagos"><span>📅</span>Pagos<i class="tab-dot" id="pagosDot" hidden></i></button>
+    <button role="tab" data-view="cuentas"><span>🏦</span>Cuentas</button>
+    <button role="tab" data-view="tarjetas"><span>💳</span>Tarjetas</button>
+    <button role="tab" data-view="metas"><span>🎯</span>Metas</button>
+    <button role="tab" data-view="control"><span>🧮</span>Control</button>
+  </nav>
+
+  <main>
+    <!-- RESUMEN -->
+    <section id="view-resumen" class="view active">
+      <div class="card alerts-card" id="alertsCard" hidden>
+        <h2>🔔 Alertas</h2>
+        <ul id="alertsList" class="alerts"></ul>
+      </div>
+
+      <!-- Elegir qué resumen ver -->
+      <div id="periodPicker">
+        <h2 class="picker-title">¿Qué resumen quieres ver?</h2>
+        <div class="picker-layout">
+        <!-- Calendario: elegir de una fecha a otra (nunca después de hoy) -->
+        <div class="card cal-card">
+          <div class="cal-head">
+            <h3>📅 Elige las fechas</h3>
+            <small class="muted">Toca el día de inicio y luego el día final</small>
+          </div>
+          <div class="cal-nav">
+            <button class="icon-btn" id="calPrev" aria-label="Mes anterior">‹</button>
+            <strong id="calMonthLabel"></strong>
+            <button class="icon-btn" id="calNext" aria-label="Mes siguiente">›</button>
+          </div>
+          <div class="cal-week"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-quick">
+            <button class="chip-btn" data-quick="7">Últimos 7 días</button>
+            <button class="chip-btn" data-quick="15">Últimos 15 días</button>
+            <button class="chip-btn" data-quick="30">Últimos 30 días</button>
+            <button class="chip-btn" data-quick="month">Este mes</button>
+          </div>
+          <p class="cal-sel" id="calSel"></p>
+          <button class="btn primary" id="calGo" disabled>Ver resumen de estas fechas</button>
+        </div>
+        <div class="picker-grid">
+          <button class="card picker-btn" data-open-period="day"><span class="picker-ico">📅</span><b>Diario</b><small>Lo que pasó en un día</small></button>
+          <button class="card picker-btn" data-open-period="week"><span class="picker-ico">🗓️</span><b>Semanal</b><small>De lunes a domingo</small></button>
+          <button class="card picker-btn" data-open-period="fortnight"><span class="picker-ico">🧾</span><b>Quincenal</b><small>Del 1 al 15 o del 16 a fin de mes</small></button>
+          <button class="card picker-btn" data-open-period="month"><span class="picker-ico">📆</span><b>Mensual</b><small>Todo el mes</small></button>
+          <button class="card picker-btn" data-open-period="year"><span class="picker-ico">📈</span><b>Anual</b><small>Mes por mes de todo el año</small></button>
+        </div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <button class="card stat link-card" data-goto="cuentas"><p>🏦 En cuentas</p><strong id="sumAccounts">0</strong></button>
+        <button class="card stat link-card" data-goto="tarjetas"><p>💳 Deuda en tarjetas</p><strong id="sumCards" class="neg">0</strong></button>
+        <button class="card stat link-card" data-goto="metas"><p>🎯 Ahorrado en metas</p><strong id="sumGoals" class="pos">0</strong></button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Próximos pagos <span class="muted-inline">· 30 días</span></h2>
+          <button class="link" data-goto="pagos">Gestionar</button>
+        </div>
+        <p id="fixedSummary" class="muted"></p>
+        <ul id="upcomingList" class="tx-list"></ul>
+      </div>
+
+      <!-- Reporte del periodo elegido -->
+      <div id="periodReport" hidden>
+      <!-- Selector de periodo -->
+      <div class="card period-card">
+        <button class="link back-link" id="periodBack">‹ Elegir otro resumen</button>
+        <div class="seg" role="tablist" aria-label="Periodo del resumen" id="periodSeg">
+          <button data-period="day">Día</button>
+          <button data-period="week">Semana</button>
+          <button data-period="fortnight">Quincena</button>
+          <button data-period="month">Mes</button>
+          <button data-period="year">Año</button>
+        </div>
+        <div class="period-nav">
+          <button class="icon-btn" id="periodPrev" aria-label="Periodo anterior">‹</button>
+          <div class="period-label">
+            <strong id="periodLabel"></strong>
+            <button class="link small" id="periodToday" hidden>Volver a hoy</button>
+          </div>
+          <button class="icon-btn" id="periodNext" aria-label="Periodo siguiente">›</button>
+        </div>
+        <p class="period-cut" id="periodCut" hidden></p>
+        <p id="periodInsight" class="insight"></p>
+      </div>
+
+      <div class="cards">
+        <div class="card stat income"><p id="lblIncome">Ingresos</p><strong id="sumIncome">0</strong><small id="cmpIncome" class="cmp"></small></div>
+        <div class="card stat expense"><p id="lblExpense">Gastos</p><strong id="sumExpense">0</strong><small id="cmpExpense" class="cmp"></small></div>
+        <div class="card stat balance"><p>Balance</p><strong id="sumBalance">0</strong><small id="savingRate"></small></div>
+      </div>
+
+      <div class="card mini-stats" id="miniStats"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Gastos por categoría</h2>
+          <div class="donut-wrap">
+            <svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Gráfico de gastos por categoría"></svg>
+            <ul id="donutLegend" class="legend"></ul>
+          </div>
+        </div>
+        <div class="card">
+          <h2 id="breakdownTitle">Día por día</h2>
+          <svg id="breakdown" viewBox="0 0 320 180" role="img" aria-label="Ingresos y gastos dentro del periodo"></svg>
+          <div class="bar-legend"><span class="dot income"></span>Ingresos <span class="dot expense"></span>Gastos</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 id="trendTitle">Periodos anteriores</h2>
+          <svg id="bars" viewBox="0 0 320 180" role="img" aria-label="Ingresos y gastos de los periodos anteriores"></svg>
+          <div class="bar-legend"><span class="dot income"></span>Ingresos <span class="dot expense"></span>Gastos</div>
+        </div>
+        <div class="card">
+          <h2>Mayores gastos</h2>
+          <ul id="topExpenses" class="tx-list"></ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 id="periodTxTitle">Movimientos del periodo</h2>
+          <button class="link" data-goto="movimientos">Ver todos</button>
+        </div>
+        <ul id="recentList" class="tx-list"></ul>
+      </div>
+      </div>
+    </section>
+
+    <!-- MOVIMIENTOS -->
+    <section id="view-movimientos" class="view">
+      <div class="card filters">
+        <input type="search" id="search" placeholder="Buscar por nota o categoría…" />
+        <select id="filterType" aria-label="Tipo">
+          <option value="all">Todos</option>
+          <option value="income">Ingresos</option>
+          <option value="expense">Gastos</option>
+          <option value="transfer">Transferencias</option>
+        </select>
+        <select id="filterAccount" aria-label="Cuenta"></select>
+      </div>
+      <div id="txGroups"></div>
+    </section>
+
+    <!-- PAGOS PROGRAMADOS -->
+    <section id="view-pagos" class="view">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>📅 Pagos programados</h2>
+          <div class="btn-row">
+            <button class="btn secondary" id="exportAllIcs" title="Añade todos tus pagos y tarjetas a la agenda del celular con recordatorio">📅 Todo al calendario</button>
+            <button class="btn" id="addRecurring">+ Nuevo pago</button>
+          </div>
+        </div>
+        <p id="recurringSummary" class="muted"></p>
+        <div class="templates">
+          <span class="muted small">Agregar rápido:</span>
+          <div id="templateChips" class="chips"></div>
+        </div>
+      </div>
+      <div id="paymentSections"></div>
+    </section>
+
+    <!-- CUENTAS -->
+    <section id="view-cuentas" class="view">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>🏦 Cuentas de banco</h2>
+          <div class="btn-row">
+            <button class="btn secondary" id="transferBtn">↔ Transferir</button>
+            <button class="btn" id="addAccount">+ Nueva cuenta</button>
+          </div>
+        </div>
+        <p class="muted" id="accountsSummary"></p>
+      </div>
+      <div id="accountList" class="acc-grid"></div>
+    </section>
+
+    <!-- TARJETAS -->
+    <section id="view-tarjetas" class="view">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>💳 Tarjetas de crédito</h2>
+          <button class="btn" id="addCard">+ Nueva tarjeta</button>
+        </div>
+        <p class="muted" id="cardsSummary"></p>
+      </div>
+      <div id="cardList" class="acc-grid"></div>
+    </section>
+
+    <!-- METAS -->
+    <section id="view-metas" class="view">
+      <div class="card">
+        <div class="card-head wrap">
+          <h2>🎯 Metas de ahorro</h2>
+          <button class="btn" id="addGoal">+ Nueva meta</button>
+        </div>
+        <p class="muted" id="goalsSummary"></p>
+      </div>
+      <div id="goalList" class="acc-grid"></div>
+    </section>
+
+    <!-- CONTROL DE GASTOS -->
+    <section id="view-control" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h2>🧮 Límite de gasto del mes</h2>
+          <p class="muted">Cuánto quieres gastar como máximo cada mes, en total.</p>
+          <div class="limit-row">
+            <input type="number" id="monthlyLimit" min="0" step="1" inputmode="decimal" placeholder="Sin límite" aria-label="Límite de gasto mensual" />
+            <span class="muted-inline" id="limitCurrency"></span>
+          </div>
+          <div id="limitProgress"></div>
+        </div>
+        <div class="card">
+          <h2>📈 Ritmo de gasto</h2>
+          <div id="paceInfo" class="kv"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Comparado con el mes anterior</h2>
+        <ul id="compareList" class="compare"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Presupuesto por categoría</h2>
+        <p class="muted">Define cuánto quieres gastar como máximo en cada categoría. Deja en blanco para no poner límite.</p>
+        <div id="budgetTotal" class="budget-total"></div>
+      </div>
+      <div id="budgetList"></div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="view-ajustes" class="view">
+      <div class="card">
+        <h2>Moneda principal</h2>
+        <p class="muted">Los totales y gráficos se muestran en esta moneda. Cada cuenta, tarjeta o meta puede tener su propia moneda.</p>
+        <select id="currency"></select>
+      </div>
+
+      <div class="card">
+        <h2>💱 Tipos de cambio</h2>
+        <p class="muted">Para sumar cuentas en otras monedas. Escribe cuánto vale 1 unidad de cada moneda en tu moneda principal.</p>
+        <div id="ratesList" class="rates"></div>
+        <form id="rateForm" class="inline-form">
+          <select id="rateCurrency" aria-label="Moneda"></select>
+          <button class="btn secondary" type="submit">Añadir moneda</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>🔔 Notificaciones</h2>
+        <p class="muted" id="notifyStatus"></p>
+        <div class="btn-row">
+          <button class="btn" id="notifyBtn">Activar notificaciones</button>
+          <button class="btn secondary" id="testNotify">Probar</button>
+        </div>
+        <p class="hint">Las notificaciones avisan al abrir la app. Para una alarma aunque la app esté cerrada, usa <b>📅 Calendario</b> en cada tarjeta: añade el corte y el pago a la agenda de tu celular con recordatorio.</p>
+      </div>
+
+      <div class="card">
+        <h2>Categorías</h2>
+        <div class="cat-columns">
+          <div>
+            <h3>Gastos</h3>
+            <ul id="catExpense" class="chips"></ul>
+          </div>
+          <div>
+            <h3>Ingresos</h3>
+            <ul id="catIncome" class="chips"></ul>
+          </div>
+        </div>
+        <form id="catForm" class="inline-form">
+          <input id="catIcon" maxlength="2" placeholder="🙂" aria-label="Icono" class="icon-input" />
+          <input id="catName" maxlength="24" placeholder="Nueva categoría" required aria-label="Nombre de la categoría" />
+          <select id="catType" aria-label="Tipo">
+            <option value="expense">Gasto</option>
+            <option value="income">Ingreso</option>
+          </select>
+          <button class="btn" type="submit">Añadir</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Respaldo de datos</h2>
+        <p class="muted">Tus datos se guardan solo en este dispositivo. Descarga un respaldo de vez en cuando.</p>
+        <div class="btn-row">
+          <button class="btn" id="exportJson">Descargar respaldo (.json)</button>
+          <label class="btn secondary">Restaurar respaldo<input type="file" id="importJson" accept=".json,application/json" hidden /></label>
+          <button class="btn secondary" id="exportCsv">Exportar a Excel (.csv)</button>
+        </div>
+      </div>
+
+      <div class="card danger-zone">
+        <h2>Zona peligrosa</h2>
+        <div class="btn-row">
+          <button class="btn secondary" id="loadDemo">Cargar datos de ejemplo</button>
+          <button class="btn danger" id="resetAll">Borrar todos los datos</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="addBtn" aria-label="Añadir movimiento">+</button>
+
+  <!-- MODAL MOVIMIENTO / RECURRENTE -->
+  <dialog id="txDialog">
+    <form id="txForm" class="dlg" method="dialog">
+      <h2 id="txTitle">Nuevo movimiento</h2>
+      <div class="type-toggle" role="radiogroup">
+        <label><input type="radio" name="type" value="expense" checked /><span>Gasto</span></label>
+        <label><input type="radio" name="type" value="income" /><span>Ingreso</span></label>
+      </div>
+      <div class="field-row narrow-first" id="payNameRow" hidden>
+        <label class="field">Icono
+          <input id="payIcon" maxlength="4" placeholder="📅" class="icon-input" />
+        </label>
+        <label class="field">Nombre del pago
+          <input id="payName" maxlength="80" placeholder="Ej. Pago del carro" />
+        </label>
+      </div>
+      <label class="field"><span>Monto <span id="txCurrency" class="cur-tag"></span></span>
+        <input id="txAmount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00" />
+      </label>
+      <div class="field-row">
+        <label class="field">Categoría
+          <select id="txCategory" required></select>
+        </label>
+        <label class="field">Cuenta o tarjeta
+          <select id="txAccount"></select>
+        </label>
+      </div>
+      <label class="field"><span id="txDateLabel">Fecha</span>
+        <input id="txDate" type="date" required />
+      </label>
+      <label class="field" id="noteField">Nota (opcional)
+        <input id="txNote" maxlength="80" placeholder="Ej. supermercado, sueldo…" />
+      </label>
+      <div id="repeatBox" class="repeat-box">
+        <label class="check" id="repeatCheck"><input type="checkbox" id="txRepeat" /> 🔁 Repetir automáticamente</label>
+        <select id="txFreq" aria-label="Frecuencia" hidden>
+          <option value="monthly">Cada mes</option>
+          <option value="weekly">Cada semana</option>
+          <option value="yearly">Cada año</option>
+        </select>
+      </div>
+      <div id="payExtra" class="pay-extra" hidden>
+        <div class="field">¿Cómo se registra?
+          <div class="type-toggle mode-toggle" role="radiogroup">
+            <label><input type="radio" name="payMode" value="manual" checked /><span>🔔 Recordarme</span></label>
+            <label><input type="radio" name="payMode" value="auto" /><span>🔁 Registrar solo</span></label>
+          </div>
+          <small id="payModeHint" class="mode-hint"></small>
+        </div>
+        <div class="repeat-box">
+          <label class="check"><input type="checkbox" id="payAlarm" checked /> 🔔 Avisarme</label>
+          <input id="payAlarmDays" type="number" min="0" max="30" value="3" class="days-input" aria-label="Días antes" />
+          <span class="muted-inline">días antes</span>
+        </div>
+        <div class="field-row">
+          <label class="field">Número de pagos (opcional)
+            <input id="payTotal" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin fin" />
+          </label>
+          <label class="field">Pagos ya hechos
+            <input id="payPaid" type="number" min="0" step="1" inputmode="numeric" value="0" />
+          </label>
+        </div>
+      </div>
+      <p id="recurringHint" class="hint" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger ghost" id="txDelete" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL TRANSFERENCIA / PAGO DE TARJETA -->
+  <dialog id="trDialog">
+    <form id="trForm" class="dlg" method="dialog">
+      <h2 id="trTitle">Transferir</h2>
+      <div class="field-row">
+        <label class="field">Desde
+          <select id="trFrom" required></select>
+        </label>
+        <label class="field">Hacia
+          <select id="trTo" required></select>
+        </label>
+      </div>
+      <label class="field"><span>Monto <span id="trCurFrom" class="cur-tag"></span></span>
+        <input id="trAmount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0.00" />
+      </label>
+      <label class="field" id="trAmountToWrap" hidden><span>Monto recibido <span id="trCurTo" class="cur-tag"></span></span>
+        <input id="trAmountTo" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" />
+      </label>
+      <label class="field">Fecha
+        <input id="trDate" type="date" required />
+      </label>
+      <label class="field">Nota (opcional)
+        <input id="trNote" maxlength="80" placeholder="Ej. pago de tarjeta" />
+      </label>
+      <p id="trHint" class="hint" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger ghost" id="trDelete" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL CUENTA / TARJETA -->
+  <dialog id="accDialog">
+    <form id="accForm" class="dlg" method="dialog">
+      <h2 id="accTitle">Nueva cuenta</h2>
+      <label class="field">Nombre
+        <input id="accName" maxlength="40" required placeholder="Ej. BBVA Nómina" />
+      </label>
+      <div class="field-row">
+        <label class="field">Moneda
+          <select id="accCurrency"></select>
+        </label>
+        <label class="field">Color
+          <input id="accColor" type="color" value="#0f766e" />
+        </label>
+      </div>
+      <!-- Solo cuentas -->
+      <div class="field-row only-bank">
+        <label class="field">Tipo
+          <select id="accSubtype"></select>
+        </label>
+        <label class="field">Saldo actual
+          <input id="accInitialBank" type="number" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </label>
+      </div>
+      <!-- Solo tarjetas -->
+      <div class="only-card">
+        <div class="field-row">
+          <label class="field">Red
+            <select id="accNetwork"></select>
+          </label>
+          <label class="field">Límite de crédito
+            <input id="accLimit" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+          </label>
+        </div>
+        <label class="field">Deuda actual
+          <input id="accInitialCard" type="number" step="0.01" inputmode="decimal" placeholder="0.00" />
+        </label>
+        <div class="field-row">
+          <label class="field">Día de corte
+            <input id="accCutDay" type="number" min="1" max="31" required value="15" />
+          </label>
+          <label class="field">Día límite de pago
+            <input id="accPayDay" type="number" min="1" max="31" required value="5" />
+          </label>
+        </div>
+        <div class="repeat-box">
+          <label class="check"><input type="checkbox" id="accAlarm" checked /> 🔔 Avisarme</label>
+          <input id="accAlarmDays" type="number" min="0" max="15" value="3" class="days-input" aria-label="Días antes" />
+          <span class="muted-inline">días antes del corte y del pago</span>
+        </div>
+      </div>
+      <p id="accHint" class="hint" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger ghost" id="accDelete" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL META -->
+  <dialog id="goalDialog">
+    <form id="goalForm" class="dlg" method="dialog">
+      <h2 id="goalTitle">Nueva meta</h2>
+      <div class="field-row narrow-first">
+        <label class="field">Icono
+          <input id="goalIcon" maxlength="4" placeholder="🎯" class="icon-input" />
+        </label>
+        <label class="field">Nombre
+          <input id="goalName" maxlength="40" required placeholder="Ej. Fondo de emergencia" />
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">¿Cuánto quieres juntar?
+          <input id="goalTarget" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0.00" />
+        </label>
+        <label class="field">Moneda
+          <select id="goalCurrency"></select>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">Fecha objetivo (opcional)
+          <input id="goalDeadline" type="date" />
+        </label>
+        <label class="field">Color
+          <input id="goalColor" type="color" value="#0f766e" />
+        </label>
+      </div>
+      <label class="field" id="goalStartWrap">Ya tengo ahorrado (opcional)
+        <input id="goalStart" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger ghost" id="goalDelete" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL APORTE A META -->
+  <dialog id="moveDialog">
+    <form id="moveForm" class="dlg" method="dialog">
+      <h2 id="moveTitle">Aportar</h2>
+      <div class="type-toggle" role="radiogroup">
+        <label><input type="radio" name="moveType" value="in" checked /><span class="pos">Aportar</span></label>
+        <label><input type="radio" name="moveType" value="out" /><span class="neg">Retirar</span></label>
+      </div>
+      <label class="field"><span>Monto <span id="moveCurrency" class="cur-tag"></span></span>
+        <input id="moveAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0.00" />
+      </label>
+      <label class="field">Fecha
+        <input id="moveDate" type="date" required />
+      </label>
+      <ul id="moveHistory" class="history"></ul>
+      <div class="dialog-actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAction" hidden></button></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
