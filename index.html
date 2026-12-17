@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
+  <script>
+    // Tema: "auto" sigue al celular; se aplica antes de pintar para que no parpadee
+    function applyTheme(t) {
+      try { t = t || localStorage.getItem("mis-finanzas:tema") || "auto"; } catch (e) { t = "auto"; }
+      var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      return t;
+    }
+    applyTheme();
+  </script>
   <meta name="description" content="Controla tus ingresos, gastos, cuentas, tarjetas y metas de ahorro." />
   <title>Mis Finanzas</title>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -272,6 +282,16 @@
 
     <!-- AJUSTES -->
     <section id="view-ajustes" class="view">
+      <div class="card">
+        <h2>🎨 Apariencia</h2>
+        <p class="muted">Elige si quieres la app en blanco o en oscuro.</p>
+        <select id="themeSelect" aria-label="Tema de la app">
+          <option value="auto">Automático (igual que el celular)</option>
+          <option value="light">☀️ Claro</option>
+          <option value="dark">🌙 Oscuro</option>
+        </select>
+      </div>
+
       <div class="card">
         <h2>Moneda principal</h2>
         <p class="muted">Los totales y gráficos se muestran en esta moneda. Cada cuenta, tarjeta o meta puede tener su propia moneda.</p>

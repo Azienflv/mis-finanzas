@@ -630,6 +630,14 @@ function bindEvents() {
   $("#monthLabel").addEventListener("click", () => { currentMonth = monthKey(new Date()); render(); });
   $("#settingsBtn").addEventListener("click", () => setView("ajustes"));
 
+  // Tema claro / oscuro / automático
+  $("#themeSelect").value = applyTheme();
+  $("#themeSelect").addEventListener("change", (e) => {
+    try { localStorage.setItem("mis-finanzas:tema", e.target.value); } catch {}
+    applyTheme(e.target.value);
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme());
+
   // Periodo del Resumen: día, semana, quincena, mes, año
   $("#periodSeg").addEventListener("click", (e) => {
     const b = e.target.closest("[data-period]");

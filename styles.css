@@ -11,23 +11,23 @@
   --warn: #d97706;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.05);
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --border: #2a313c;
-    --primary: #2dd4bf;
-    --primary-soft: #134e4a;
-    --income: #4ade80;
-    --expense: #f87171;
-    --warn: #fbbf24;
-    --shadow: none;
-  }
+/* Tema oscuro: data-theme lo pone applyTheme() (index.html) según Ajustes o el celular */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --surface: #161b22;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --border: #2a313c;
+  --primary: #2dd4bf;
+  --primary-soft: #134e4a;
+  --income: #4ade80;
+  --expense: #f87171;
+  --warn: #fbbf24;
+  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -165,7 +165,7 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -
   background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
 }
-@media (prefers-color-scheme: dark) { .btn { color: #042f2e; } }
+:root[data-theme="dark"] .btn { color: #042f2e; }
 .btn:hover { filter: brightness(1.07); }
 .btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
 .btn.danger { background: var(--expense); color: #fff; }
@@ -206,7 +206,7 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -
   background: var(--primary); color: #fff; font-size: 2rem; line-height: 1;
   box-shadow: 0 6px 20px rgba(15, 118, 110, .4);
 }
-@media (prefers-color-scheme: dark) { .fab { color: #042f2e; } }
+:root[data-theme="dark"] .fab { color: #042f2e; }
 .fab:hover { transform: scale(1.05); }
 
 /* ---------- Dialog ---------- */
