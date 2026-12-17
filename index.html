@@ -257,8 +257,9 @@
           <p class="muted">Cuánto quieres gastar como máximo cada mes, en total.</p>
           <div class="limit-row">
             <input type="number" id="monthlyLimit" min="0" step="1" inputmode="decimal" placeholder="Sin límite" aria-label="Límite de gasto mensual" />
-            <span class="muted-inline" id="limitCurrency"></span>
+            <select id="limitCurrency" aria-label="Moneda del límite"></select>
           </div>
+          <p class="muted small" id="limitRateHint" hidden></p>
           <div id="limitProgress"></div>
         </div>
         <div class="card">

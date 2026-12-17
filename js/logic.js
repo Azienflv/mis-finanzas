@@ -266,10 +266,10 @@ function computeAlerts() {
     if (s > limit) out.push({ level: "danger", icon: cat.icon, key: `bud:${cat.id}`, text: `Te pasaste del presupuesto de <b>${escapeHtml(cat.name)}</b> por ${money(s - limit)}` });
     else if (s >= limit * 0.8) out.push({ level: "warn", icon: cat.icon, key: `bud:${cat.id}`, text: `Llevas el ${Math.round((s / limit) * 100)}% del presupuesto de <b>${escapeHtml(cat.name)}</b>` });
   }
-  const lim = state.settings.monthlyLimit;
+  const lim = limitInMain();
   if (lim) {
     const total = totals(txOfMonth(month)).expense;
-    if (total > lim) out.push({ level: "danger", icon: "🧮", key: "limit", text: `Superaste tu límite de gasto del mes por ${money(total - lim)}` });
+    if (total > lim) out.push({ level: "danger", icon: "🧮", key: "limit", text: `Superaste tu límite de gasto del mes por ${moneyInLimit(total - lim)}` });
     else if (total >= lim * 0.8) out.push({ level: "warn", icon: "🧮", key: "limit", text: `Llevas el ${Math.round((total / lim) * 100)}% de tu límite de gasto del mes` });
   }
 

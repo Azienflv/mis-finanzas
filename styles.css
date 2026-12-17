@@ -510,3 +510,4 @@ dialog { max-height: calc(100dvh - 24px); }
   .picker-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) { .cal-card { max-width: none; } }
+.limit-row select { width: auto; }

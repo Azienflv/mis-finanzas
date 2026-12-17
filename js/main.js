@@ -863,6 +863,11 @@ function bindEvents() {
     save();
     render();
   });
+  $("#limitCurrency").addEventListener("change", (e) => {
+    state.settings.limitCurrency = e.target.value === mainCurrency() ? "" : e.target.value;
+    save();
+    render();
+  });
   $("#budgetList").addEventListener("change", (e) => {
     const id = e.target.dataset.budget;
     if (!id) return;

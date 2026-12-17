@@ -577,17 +577,19 @@ function renderControl() {
   const main = mainCurrency();
   const spentByCat = expenseByCategory(currentMonth);
   const spent = round2(Object.values(spentByCat).reduce((s, v) => s + v, 0));
-  const lim = state.settings.monthlyLimit;
+  const lim = limitInMain(); // en moneda principal, para comparar con lo gastado
 
-  // Límite total
+  // Límite total (se escribe y se muestra en la moneda que elija el usuario)
   const limInput = $("#monthlyLimit");
-  if (document.activeElement !== limInput) limInput.value = lim || "";
-  $("#limitCurrency").textContent = main;
+  if (document.activeElement !== limInput) limInput.value = state.settings.monthlyLimit || "";
+  $("#limitCurrency").innerHTML = currencyOptions(limitCurrency());
+  $("#limitRateHint").hidden = limitCurrency() === main || !!rateOf(limitCurrency());
+  $("#limitRateHint").innerHTML = `Para comparar con tus gastos en ${main}, pon el tipo de cambio de ${limitCurrency()} en <a href="#" data-goto="ajustes">⚙️ Ajustes</a>.`;
   if (lim) {
     const pct = (spent / lim) * 100;
     const cls = pct > 100 ? "over" : pct >= 80 ? "warn" : "";
     $("#limitProgress").innerHTML = `<div class="progress big ${cls}"><div style="width:${Math.min(100, pct)}%"></div></div>
-      <div class="detail-row"><span>${spent > lim ? `<span class="over-text">Te pasaste por ${money(spent - lim)}</span>` : `Te quedan <b>${money(lim - spent)}</b>`}</span><span>${money(spent)} de ${money(lim)}</span></div>`;
+      <div class="detail-row"><span>${spent > lim ? `<span class="over-text">Te pasaste por ${moneyInLimit(spent - lim)}</span>` : `Te quedan <b>${moneyInLimit(lim - spent)}</b>`}</span><span>${moneyInLimit(spent)} de ${moneyInLimit(lim)}</span></div>`;
   } else {
     $("#limitProgress").innerHTML = `<p class="muted small">Gastado este mes: <b>${money(spent)}</b></p>`;
   }
@@ -615,7 +617,7 @@ function renderControl() {
     const projection = spent + (elapsed ? (variable / elapsed) * left : 0) + pendingFixed;
     rows.push(["Proyección a fin de mes", `<span class="${lim && projection > lim ? "neg" : ""}">${money(projection)}</span>`]);
     rows.push(["Días que faltan", String(left)]);
-    if (lim) rows.push(["Puedes gastar por día", lim > spent && left > 0 ? `<span class="pos">${money((lim - spent) / left)}</span>` : `<span class="neg">${money(0)}</span>`]);
+    if (lim) rows.push(["Puedes gastar por día", lim > spent && left > 0 ? `<span class="pos">${moneyInLimit((lim - spent) / left)}</span>` : `<span class="neg">${moneyInLimit(0)}</span>`]);
   }
   const prevTotal = Object.values(expenseByCategory(shiftMonth(currentMonth, -1))).reduce((s, v) => s + v, 0);
   if (prevTotal) {

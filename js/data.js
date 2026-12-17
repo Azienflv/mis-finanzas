@@ -103,7 +103,7 @@ function defaultState() {
     goals: [],      // metas de ahorro
     categories,
     budgets: {},
-    settings: { currency: "USD", rates: {}, monthlyLimit: 0, notify: false, notified: {} },
+    settings: { currency: "USD", rates: {}, monthlyLimit: 0, limitCurrency: "", notify: false, notified: {} },
   };
 }
 
@@ -140,6 +140,8 @@ function normalize(data) {
   for (const [k, v] of Object.entries(settings.rates || {})) if (CURRENCY_NAME[k] && Number(v) > 0) rates[k] = Number(v);
   settings.rates = rates;
   settings.monthlyLimit = Math.max(0, num(settings.monthlyLimit));
+  // "" = la moneda principal (datos viejos no tienen este campo)
+  if (!CURRENCY_NAME[settings.limitCurrency]) settings.limitCurrency = "";
   settings.notify = !!settings.notify;
   settings.notified = settings.notified && typeof settings.notified === "object" ? settings.notified : {};
   const cur = (c) => (CURRENCY_NAME[c] ? c : settings.currency);
@@ -286,8 +288,15 @@ function toMain(amount, cur) {
   return amount * (rateOf(cur) || 1);
 }
 
+// Moneda del límite de gasto mensual y el límite convertido a la moneda principal
+const limitCurrency = () => state.settings.limitCurrency || mainCurrency();
+const limitInMain = () => toMain(state.settings.monthlyLimit, limitCurrency());
+// Monto en moneda principal mostrado en la moneda del límite
+const moneyInLimit = (v) => money(v / (rateOf(limitCurrency()) || 1), limitCurrency());
+
 function usedCurrencies() {
   const set = new Set();
+  if (state.settings.monthlyLimit) set.add(limitCurrency());
   for (const a of state.accounts) set.add(a.currency);
   for (const g of state.goals) set.add(g.currency);
   set.delete(mainCurrency());
