@@ -151,10 +151,15 @@ main { max-width: 1040px; margin: 0 auto; padding: 16px 20px; }
 .check input { width: 18px; height: 18px; accent-color: var(--primary); }
 .hint { margin: -4px 0 0; font-size: .82rem; color: var(--muted); background: var(--bg); padding: 8px 10px; border-radius: 8px; }
 
-.filters { display: flex; gap: 10px; padding: 12px; }
-.filters input { flex: 1; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; }
+.filters input { flex: 1 1 100%; }
+.filters select { flex: 1 1 0; min-width: 0; }
 
 /* ---------- Forms ---------- */
+/* Sin zoom: doble toque desactivado; 16px evita que el iPhone acerque al tocar un campo */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+input, select, textarea { font-size: 16px; }
+
 input, select {
   border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 10px 12px; width: 100%;
 }
@@ -295,7 +300,7 @@ body[data-view="ajustes"] .fab { display: none; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Rejilla de cuentas / tarjetas / metas */
-.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; }
 .acc-card { border-top: 4px solid var(--c, var(--primary)); display: flex; flex-direction: column; gap: 4px; }
 .acc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .acc-name { font-weight: 700; font-size: 1.05rem; }
@@ -511,3 +516,8 @@ dialog { max-height: calc(100dvh - 24px); }
 }
 @media (max-width: 760px) { .cal-card { max-width: none; } }
 .limit-row select { width: auto; }
+
+/* Los elementos de una cuadrícula no deben estirarse más que la pantalla del celular */
+.grid-2 > *, .acc-grid > *, .cards > *, .picker-grid > * { min-width: 0; }
+.legend { min-width: 0; }
+.legend li { flex-wrap: wrap; }

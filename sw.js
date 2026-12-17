@@ -1,6 +1,6 @@
 // Service worker: permite abrir la app sin conexión.
 // Estrategia "red primero": siempre intenta la versión nueva y usa la copia guardada si no hay internet.
-const CACHE = "mis-finanzas-v8";
+const CACHE = "mis-finanzas-v9";
 const FILES = ["./", "index.html", "styles.css", "js/data.js", "js/logic.js", "js/views.js", "js/main.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (e) => {

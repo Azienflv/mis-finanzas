@@ -997,6 +997,8 @@ function bindEvents() {
 state = load();
 runRecurring();
 document.body.dataset.view = "resumen";
+// iPhone ignora user-scalable=no: se bloquea el gesto de pellizcar
+document.addEventListener("gesturestart", (e) => e.preventDefault());
 bindEvents();
 render();
 notifyAlerts();
